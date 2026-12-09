@@ -18,7 +18,7 @@ namespace SimpleIdServer.DPoP
         public bool CanReadToken(string dpop)
         {
             var handler = new JsonWebTokenHandler();
-            return handler.CanReadToken(dpop); 
+            return handler.CanReadToken(dpop);
         }
 
         public DPoPValidationResult Validate(string dpop, IEnumerable<string> supportedAlgs, string httpMethod, string httpRequest, double validityTimeSeconds)
@@ -67,40 +67,40 @@ namespace SimpleIdServer.DPoP
             }
         }
 
-        public DPoPGenerationResult CreateRSA(IEnumerable<Claim> claims, string alg = SecurityAlgorithms.RsaSha256, double expiresInSeconds = 200)
+        public DPoPGenerationResult CreateRSA(IEnumerable<Claim> claims, string alg = SecurityAlgorithms.RsaSha256, double expiresInSeconds = 200, TimeProvider? timeProvider = null)
         {
             var rsa = RSA.Create();
             var securityKey = new RsaSecurityKey(rsa);
-            return Create(claims, securityKey, alg, expiresInSeconds);
+            return Create(claims, securityKey, alg, expiresInSeconds, timeProvider);
         }
 
-        public DPoPGenerationResult CreateRSA(string htm, string htu, string alg = SecurityAlgorithms.RsaSha256, double expiresInSeconds = 200)
+        public DPoPGenerationResult CreateRSA(string htm, string htu, string alg = SecurityAlgorithms.RsaSha256, double expiresInSeconds = 200, TimeProvider? timeProvider = null)
         {
             var rsa = RSA.Create();
             var securityKey = new RsaSecurityKey(rsa);
-            return Create(htm, htu, securityKey, alg, expiresInSeconds);
+            return Create(htm, htu, securityKey, alg, expiresInSeconds, timeProvider);
         }
 
-        public DPoPGenerationResult CreateES(IEnumerable<Claim> claims, string alg = SecurityAlgorithms.EcdsaSha256, double expiresInSeconds = 200)
+        public DPoPGenerationResult CreateES(IEnumerable<Claim> claims, string alg = SecurityAlgorithms.EcdsaSha256, double expiresInSeconds = 200, TimeProvider? timeProvider = null)
         {
             var curve = ECCurve.NamedCurves.nistP256;
             if (alg == SecurityAlgorithms.EcdsaSha384) curve = ECCurve.NamedCurves.nistP384;
             else if (alg == SecurityAlgorithms.EcdsaSha512) curve = ECCurve.NamedCurves.nistP521;
             var securityKey = new ECDsaSecurityKey(ECDsa.Create(curve));
-            return Create(claims, securityKey, alg, expiresInSeconds);
+            return Create(claims, securityKey, alg, expiresInSeconds, timeProvider);
         }
 
-        public DPoPGenerationResult Create(string htm, string htu, SecurityKey securityKey, string alg, double expiresInSeconds = 200)
+        public DPoPGenerationResult Create(string htm, string htu, SecurityKey securityKey, string alg, double expiresInSeconds = 200, TimeProvider? timeProvider = null)
         {
             var claims = new List<Claim>
             {
                 new Claim(DPoPConstants.DPoPClaims.Htm, htm),
                 new Claim(DPoPConstants.DPoPClaims.Htu, htu)
             };
-            return Create(claims, securityKey, alg, expiresInSeconds);
+            return Create(claims, securityKey, alg, expiresInSeconds, timeProvider);
         }
 
-        public DPoPGenerationResult Create(string htm, string htu, SecurityKey securityKey, string alg, string nonce, double expiresInSeconds = 200)
+        public DPoPGenerationResult Create(string htm, string htu, SecurityKey securityKey, string alg, string nonce, double expiresInSeconds = 200, TimeProvider? timeProvider = null)
         {
             var claims = new List<Claim>
             {
@@ -108,10 +108,10 @@ namespace SimpleIdServer.DPoP
                 new Claim(DPoPConstants.DPoPClaims.Htu, htu)
             };
             if (!string.IsNullOrWhiteSpace(nonce)) claims.Add(new Claim(DPoPConstants.DPoPClaims.Nonce, nonce));
-            return Create(claims, securityKey, alg, expiresInSeconds);
+            return Create(claims, securityKey, alg, expiresInSeconds, timeProvider);
         }
 
-        public DPoPGenerationResult Create(IEnumerable<Claim> claims, SecurityKey securityKey, string alg, double expiresInSeconds = 200)
+        public DPoPGenerationResult Create(IEnumerable<Claim> claims, SecurityKey securityKey, string alg, double expiresInSeconds = 200, TimeProvider? timeProvider = null)
         {
             var jwk = JsonWebKeyConverter.ConvertFromSecurityKey(securityKey);
             var token = CreateToken();
@@ -132,7 +132,7 @@ namespace SimpleIdServer.DPoP
                 };
 
                 var payload = new JsonObject();
-                var iat = DateTime.UtcNow;
+                var iat = (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime;
                 var exp = iat.AddSeconds(expiresInSeconds);
                 payload.Add(Microsoft.IdentityModel.JsonWebTokens.JwtRegisteredClaimNames.Iat, EpochTime.GetIntDate(iat));
                 payload.Add(Microsoft.IdentityModel.JsonWebTokens.JwtRegisteredClaimNames.Nbf, EpochTime.GetIntDate(iat));
