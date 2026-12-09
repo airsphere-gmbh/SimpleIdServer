@@ -1,6 +1,8 @@
-$directory = "c:\Projects\SimpleIdServer\build\results"
+$directory = "build"
 $nugetApiKey = $env:API_KEY
-$nugetSource = "https://api.nuget.org/v3/index.json"
+$nugetSource = "https://nuget.pkg.github.com/airsphere-gmbh/index.json"
+
+dotnet pack SimpleIdServer.IdServer.Host.slnx -o $directory
 
 Write-Host $nugetApiKey
 
@@ -9,15 +11,15 @@ if (Test-Path -Path $directory) {
 
     if ($packages.Count -gt 0) {
         foreach ($package in $packages) {
-            Write-Host "Publication du package: $($package.FullName)"
+            Write-Host "Publication of package: $($package.FullName)"
             dotnet nuget push $package.FullName -k $nugetApiKey -s $nugetSource
         }
 		
-        Write-Host "Tous les packages ont été publiés avec succès."
+        Write-Host "All packages have been published successfully."
     }
     else {
-        Write-Host "Aucun package NuGet trouvé dans le répertoire spécifié."
+        Write-Host "No NuGet package found in the specified directory."
     }
 } else {
-    Write-Host "Le répertoire spécifié n'existe pas."
+    Write-Host "The specified directory does not exist."
 }
